@@ -47,7 +47,6 @@ interface TopHudProps {
   coins: number;
   timeOfDay: TimeOfDay;
   weather: WeatherType;
-  onCycleWeather: () => void;
   clockText: string;
   timeScale: SimTimeScale;
   onChangeTimeScale: (scale: SimTimeScale) => void;
@@ -125,7 +124,6 @@ export const TopHud: React.FC<TopHudProps> = ({
   coins,
   timeOfDay,
   weather,
-  onCycleWeather,
   clockText,
   timeScale,
   onChangeTimeScale,
@@ -363,16 +361,14 @@ export const TopHud: React.FC<TopHudProps> = ({
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={onCycleWeather}
-              aria-label={`Clima atual: ${weatherLabel}. Clique para alternar`}
-              title={`Clima: ${weatherLabel} · Clique para alternar`}
-              className="pointer-events-auto inline-flex items-center gap-1 px-2.5 py-1.5 rounded-2xl border border-[#DFD5C5] bg-[#FAF7F2]/92 hover:bg-[#FAF7F2] backdrop-blur-md shadow-[0_6px_20px_rgba(32,24,16,0.14)] text-xs font-semibold text-[#2B2520] transition-all cursor-pointer whitespace-nowrap"
+            <div
+              aria-label={`Clima atual: ${weatherLabel}`}
+              title={`Clima atual: ${weatherLabel}`}
+              className="pointer-events-auto inline-flex items-center gap-1 px-2.5 py-1.5 rounded-2xl border border-[#DFD5C5] bg-[#FAF7F2]/92 backdrop-blur-md shadow-[0_6px_20px_rgba(32,24,16,0.14)] text-xs font-semibold text-[#2B2520] whitespace-nowrap"
             >
               <span aria-hidden="true">{weatherEmoji}</span>
               <span>{weatherLabel}</span>
-            </button>
+            </div>
 
             {cafeteriaOpen && (
               <span
@@ -943,16 +939,16 @@ export const TopHud: React.FC<TopHudProps> = ({
 
               {/* Weather, Camera & Gallery */}
               <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#E5DDD0]">
-                <button
-                  type="button"
-                  onClick={onCycleWeather}
-                  className="flex flex-col items-center justify-center gap-0.5 px-2 py-2.5 rounded-xl bg-white border border-[#DFD5C5] hover:bg-[#EFE8DC] text-[#2B2520] font-semibold cursor-pointer text-center"
+                <div
+                  aria-label={`Clima atual: ${weatherLabel}`}
+                  title={`Clima atual: ${weatherLabel} (muda naturalmente)`}
+                  className="flex flex-col items-center justify-center gap-0.5 px-2 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#E5DDD0] text-[#2B2520] font-semibold text-center"
                 >
                   <span className="text-[11px] text-[#6C6054]">Clima</span>
                   <span>
                     {weatherEmoji} {weatherLabel}
                   </span>
-                </button>
+                </div>
 
                 <button
                   type="button"

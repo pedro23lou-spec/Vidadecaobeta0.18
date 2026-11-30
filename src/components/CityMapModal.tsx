@@ -1688,16 +1688,12 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
           // F. Houses & Landmarks
           const litWindows = lighting.lampIntensity > 0.15;
           const cafeOpen = isCafeteriaEventOpen(Date.now());
-          const curTarget = propsRef.current.walkingTarget;
           const hovered = hoveredTargetRef.current;
 
           for (const lm of CITY_LANDMARKS) {
-            const isSel = Boolean(
-              curTarget && curTarget.doorX === lm.doorX && curTarget.doorY === lm.doorY
-            );
             const isHov = Boolean(hovered?.kind === 'landmark' && hovered.id === lm.id);
             drawLandmarkOnCanvas(ctx, lm, {
-              isSelectedTarget: isSel,
+              isSelectedTarget: false,
               isHovered: isHov,
               litWindows,
               cafeteriaOpen: cafeOpen,
@@ -1706,13 +1702,10 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
           }
 
           for (const h of CITY_HOUSES) {
-            const isSel = Boolean(
-              curTarget && curTarget.doorX === h.doorX && curTarget.doorY === h.doorY
-            );
             const isHov = Boolean(hovered?.kind === 'house' && hovered.id === h.id);
             drawCityHouseOnCanvas(ctx, h, {
               occupantCount: propsRef.current.houseOccupantMap.get(h.id) ?? 0,
-              isSelectedTarget: isSel,
+              isSelectedTarget: false,
               isHovered: isHov,
               litWindows,
               timeSec,
@@ -1748,37 +1741,6 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
             ctx.beginPath();
             ctx.arc(lamp.x, lamp.y - 18, 4, 0, Math.PI * 2);
             ctx.fill();
-          }
-
-          // H. Active sidewalk route preview & destination beacon
-          if (!propsRef.current.isWorking && curTarget) {
-            if (waypointsRef.current.length > 0) {
-              ctx.save();
-              ctx.strokeStyle = 'rgba(16, 185, 129, 0.78)';
-              ctx.lineWidth = 3;
-              ctx.setLineDash([7, 6]);
-              ctx.beginPath();
-              ctx.moveTo(petPosRef.current.x, petPosRef.current.y);
-              for (const wp of waypointsRef.current) {
-                ctx.lineTo(wp.x, wp.y);
-              }
-              ctx.stroke();
-              ctx.setLineDash([]);
-              ctx.restore();
-            }
-
-            const pulseR = 10 + Math.sin(timeSec * 5) * 3;
-            ctx.fillStyle = 'rgba(16, 185, 129, 0.28)';
-            ctx.beginPath();
-            ctx.arc(curTarget.doorX, curTarget.doorY, pulseR, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#059669';
-            ctx.strokeStyle = '#FFFFFF';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.arc(curTarget.doorX, curTarget.doorY, 5.5, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
           }
 
           // I. Passing Neighbor on sidewalks

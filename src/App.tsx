@@ -1993,7 +1993,14 @@ export default function App() {
 
   const timeScaleRef = useRef<SimTimeScale>(1);
   const timeOfDayRef = useRef<TimeOfDay>(getTimeOfDayFromClock());
-  const weatherRef = useRef<WeatherType>('sunny');
+  const weatherRef = useRef<WeatherType>(
+    (() => {
+      const r = Math.random();
+      if (r < 0.55) return 'sunny';
+      if (r < 0.85) return 'cloudy';
+      return 'rainy';
+    })()
+  );
   const placingTypeRef = useRef<FurnitureType | null>(null);
   const movingFurnitureIdRef = useRef<string | null>(null);
   const editDraftPosRef = useRef<Vec2 | null>(null);
@@ -2815,7 +2822,7 @@ export default function App() {
   const cameraRotationDegRef = useRef<CameraRotationDeg>(0);
   const [timeScale, setTimeScale] = useState<SimTimeScale>(1);
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>(timeOfDayRef.current);
-  const [weather, setWeather] = useState<WeatherType>('sunny');
+  const [weather, setWeather] = useState<WeatherType>(weatherRef.current);
   const [clockText, setClockText] = useState<string>(() => formatClockText(new Date()));
   const [petRadialMenu, setPetRadialMenu] = useState<{
     open: boolean;
@@ -4410,30 +4417,37 @@ export default function App() {
     };
     const clockTimer = window.setInterval(syncClock, 5000);
 
-    const weatherTimer = window.setInterval(() => {
-      const cur = weatherRef.current;
-      let next: WeatherType = cur;
-      const r = Math.random();
-      if (cur === 'sunny') {
-        if (r < 0.45) next = 'cloudy';
-      } else if (cur === 'cloudy') {
-        if (r < 0.4) next = 'rainy';
-        else if (r < 0.8) next = 'sunny';
-      } else {
-        if (r < 0.55) next = 'cloudy';
-        else if (r < 0.72) next = 'sunny';
-      }
-      if (next !== cur) {
-        weatherRef.current = next;
-        setWeather(next);
-      }
-    }, 85000);
+    let weatherTimeoutId = 0;
+    const scheduleNextWeatherShift = () => {
+      const delayMs = 55000 + Math.floor(Math.random() * 75000); // 55s - 130s natural interval
+      weatherTimeoutId = window.setTimeout(() => {
+        const cur = weatherRef.current;
+        let next: WeatherType = cur;
+        const r = Math.random();
+        if (cur === 'sunny') {
+          if (r < 0.38) next = 'cloudy';
+          else if (r < 0.5) next = 'rainy';
+        } else if (cur === 'cloudy') {
+          if (r < 0.35) next = 'rainy';
+          else if (r < 0.7) next = 'sunny';
+        } else {
+          if (r < 0.45) next = 'cloudy';
+          else if (r < 0.7) next = 'sunny';
+        }
+        if (next !== cur) {
+          weatherRef.current = next;
+          setWeather(next);
+        }
+        scheduleNextWeatherShift();
+      }, delayMs);
+    };
+    scheduleNextWeatherShift();
 
     syncOfflineProgress('mount');
 
     return () => {
       window.clearInterval(clockTimer);
-      window.clearInterval(weatherTimer);
+      window.clearTimeout(weatherTimeoutId);
     };
   }, [syncBillsAndCheck, syncOfflineProgress]);
 
@@ -4474,17 +4488,6 @@ export default function App() {
       waterPlotsFromRain();
     }
   }, [weather, waterPlotsFromRain]);
-
-  const handleCycleWeather = useCallback(() => {
-    soundFx.unlock();
-    const order: WeatherType[] = ['sunny', 'cloudy', 'rainy'];
-    const next = order[(order.indexOf(weatherRef.current) + 1) % order.length];
-    weatherRef.current = next;
-    setWeather(next);
-    const label =
-      next === 'sunny' ? 'Ensolarado 🌤️' : next === 'cloudy' ? 'Nublado ☁️' : 'Chuvoso 🌧️';
-    addFloatingNotice(petRef.current.x, petRef.current.y - 38, label, '#0284C7');
-  }, [addFloatingNotice]);
 
   const cancelPlacementOrSeed = useCallback(() => {
     if (placingFromInventoryTypeRef.current) {
@@ -18520,7 +18523,6 @@ export default function App() {
           coins={coins}
           timeOfDay={timeOfDay}
           weather={weather}
-          onCycleWeather={handleCycleWeather}
           clockText={clockText}
           timeScale={timeScale}
           onChangeTimeScale={setTimeScale}
