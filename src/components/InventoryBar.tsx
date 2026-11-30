@@ -361,7 +361,7 @@ export const InventoryBar: React.FC<InventoryBarProps> = ({
   }, [confirmSellId]);
 
   return (
-    <div className="pointer-events-none fixed bottom-0 inset-x-0 z-20 px-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:px-4 sm:pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex flex-col items-center gap-2">
+    <div className="pointer-events-none fixed bottom-0 inset-x-0 z-20 px-2 pb-[calc(0.35rem+env(safe-area-inset-bottom))] sm:px-3 sm:pb-[calc(0.5rem+env(safe-area-inset-bottom))] flex flex-col items-center gap-1.5">
       {/* Quick Wake-up Pill while Pet is Sleeping */}
       {isSleeping && onWakeUpPet && !placingType && !movingFurnitureId && (
         <div className="pointer-events-auto relative z-20 flex items-center gap-2 bg-indigo-950/92 text-indigo-50 border border-indigo-400/50 px-3.5 py-1.5 rounded-2xl text-xs font-semibold shadow-lg">
@@ -1207,15 +1207,15 @@ export const InventoryBar: React.FC<InventoryBarProps> = ({
         </div>
       )}
 
-      {/* Unified The Sims Bottom Panel: [3 Needs] [Front Portrait] [3 Needs] | [5 Single-Row Actions] */}
+      {/* Unified Compact Bottom Panel: [3 Needs] [Front Portrait] [3 Needs] | [4 Single-Row Actions] */}
       <nav
         aria-label="Painel principal do pet"
-        className="pointer-events-auto relative z-20 w-full max-w-[850px] bg-[#FAF7F2]/95 backdrop-blur-md border border-[#DFD5C5] shadow-[0_10px_32px_rgba(32,24,16,0.20)] rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2 flex flex-col lg:flex-row items-center justify-between gap-2 lg:gap-3"
+        className="pointer-events-auto relative z-20 w-full max-w-[820px] bg-[#FAF7F2]/95 backdrop-blur-md border border-[#DFD5C5] shadow-[0_8px_28px_rgba(32,24,16,0.18)] rounded-2xl px-2 py-1.5 sm:px-3 sm:py-1.5 flex flex-col lg:flex-row items-center justify-between gap-1.5 lg:gap-2.5"
       >
         {/* Left/Center Sims Cluster: 3 Needs + Front Portrait + 3 Needs */}
-        <div className="w-full lg:w-auto flex items-center justify-between lg:justify-center gap-2 sm:gap-2.5 shrink-0">
+        <div className="w-full lg:w-auto flex items-center justify-between lg:justify-center gap-1.5 sm:gap-2 shrink-0">
           {/* Left 3 Needs */}
-          <div className="flex-1 lg:w-[116px] flex flex-col gap-1 min-w-0">
+          <div className="flex-1 lg:w-[108px] flex flex-col gap-0.5 min-w-0">
             <CompactNeedBar
               label="Fome"
               value={hungerPct}
@@ -1246,7 +1246,7 @@ export const InventoryBar: React.FC<InventoryBarProps> = ({
               onClick={onCenterOnPet}
               title={`Focar câmera em ${petName}`}
               aria-label={`Retrato de ${petName}. Clique para focar a câmera no pet`}
-              className={`group relative flex flex-col items-center justify-center w-[58px] h-[58px] sm:w-[64px] sm:h-[64px] rounded-2xl border transition-all cursor-pointer overflow-hidden active:scale-95 ${
+              className={`group relative flex flex-col items-center justify-center w-[44px] h-[44px] sm:w-[50px] sm:h-[50px] rounded-xl border transition-all cursor-pointer overflow-hidden active:scale-95 ${
                 moodEmotion === 'envergonhado'
                   ? 'bg-pink-50 border-pink-400 shadow-inner'
                   : moodEmotion === 'ressentido'
@@ -1262,8 +1262,8 @@ export const InventoryBar: React.FC<InventoryBarProps> = ({
             >
               <PetPortrait
                 appearance={petAppearance}
-                size={56}
-                scale={0.86}
+                size={44}
+                scale={0.84}
                 isSleeping={isSleeping}
                 isGrumpy={
                   moodEmotion === 'bravo' ||
@@ -1273,7 +1273,7 @@ export const InventoryBar: React.FC<InventoryBarProps> = ({
                 isHappyEyes={moodEmotion === 'feliz'}
                 moodEmotion={moodEmotion}
               />
-              <span className="absolute inset-x-0 bottom-0 bg-[#2B2520]/82 text-[#FAF7F2] text-[9px] font-semibold px-1 py-0.5 truncate text-center leading-none">
+              <span className="absolute inset-x-0 bottom-0 bg-[#2B2520]/82 text-[#FAF7F2] text-[8px] font-semibold px-0.5 py-px truncate text-center leading-none">
                 {isWorking
                   ? '💼 Fora'
                   : isSleeping
@@ -1292,7 +1292,7 @@ export const InventoryBar: React.FC<InventoryBarProps> = ({
           </div>
 
           {/* Right 3 Needs */}
-          <div className="flex-1 lg:w-[116px] flex flex-col gap-1 min-w-0">
+          <div className="flex-1 lg:w-[108px] flex flex-col gap-0.5 min-w-0">
             <CompactNeedBar
               label="Diversão"
               value={mentalPct}
@@ -1319,12 +1319,12 @@ export const InventoryBar: React.FC<InventoryBarProps> = ({
 
         {/* Hairline Divider on Desktop */}
         <div
-          className="hidden lg:block w-px h-12 bg-[#DFD5C5] shrink-0"
+          className="hidden lg:block w-px h-10 bg-[#DFD5C5] shrink-0"
           aria-hidden="true"
         />
 
-        {/* Right: Action Buttons (4 compact buttons — mail via physical Mailbox, food via Fridge, furniture via Build) */}
-        <div className="w-full lg:w-auto grid grid-cols-2 sm:grid-cols-4 gap-1.5 shrink-0">
+        {/* Right: Single-Row Compact Action Strip (4 primary buttons on mobile & desktop) */}
+        <div className="w-full lg:w-auto grid grid-cols-4 gap-1 sm:gap-1.5 shrink-0">
           <DockActionButton
             label="Desejos"
             Icon={Star}
@@ -1386,8 +1386,8 @@ const CompactNeedBar: React.FC<CompactNeedBarProps> = ({
   isWarning,
 }) => {
   return (
-    <div className="flex flex-col gap-0.5 min-w-0" title={`${label}: ${value}%`}>
-      <div className="flex items-center justify-between gap-1 text-[9.5px] leading-none font-semibold">
+    <div className="flex flex-col gap-[1px] min-w-0" title={`${label}: ${value}%`}>
+      <div className="flex items-center justify-between gap-1 text-[8.5px] sm:text-[9px] leading-none font-semibold">
         <span
           className={`inline-flex items-center gap-0.5 truncate ${
             isWarning ? 'text-rose-700' : 'text-[#5C5044]'
@@ -1404,7 +1404,7 @@ const CompactNeedBar: React.FC<CompactNeedBarProps> = ({
           {value}%
         </span>
       </div>
-      <div className="h-1.5 w-full bg-[#E5DDD0] rounded-full overflow-hidden">
+      <div className="h-1 w-full bg-[#E5DDD0] rounded-full overflow-hidden">
         <div
           className={`h-full rounded-full transition-all duration-300 ${barColor}`}
           style={{ width: `${Math.max(4, Math.min(100, value))}%` }}
@@ -1459,16 +1459,16 @@ const DockActionButton: React.FC<DockActionButtonProps> = ({
       type="button"
       onClick={onClick}
       title={title ?? label}
-      className={`relative flex flex-col items-center justify-center gap-0.5 px-1 sm:px-2 py-1.5 min-h-[46px] rounded-xl border transition-all cursor-pointer active:scale-95 ${colorClasses}`}
+      className={`relative flex flex-col items-center justify-center gap-0.5 px-1 sm:px-2.5 py-1 min-h-[40px] sm:min-h-[42px] rounded-xl border transition-all cursor-pointer active:scale-95 ${colorClasses}`}
     >
-      <Icon className="w-4 h-4 shrink-0" />
-      <span className="text-[9px] sm:text-[9.5px] font-semibold leading-none truncate max-w-full">
+      <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+      <span className="text-[9px] sm:text-[10px] font-semibold leading-none whitespace-nowrap truncate max-w-full">
         {label}
       </span>
 
       {badgeText && (
         <span
-          className={`absolute -top-1.5 right-0.5 px-1 py-px rounded text-[8.5px] font-bold leading-tight tabular-nums border ${
+          className={`absolute -top-1 right-0.5 px-1 py-px rounded text-[8px] font-bold leading-tight tabular-nums border ${
             badgeTone === 'danger'
               ? 'bg-rose-600 text-white border-rose-700'
               : badgeTone === 'amber'

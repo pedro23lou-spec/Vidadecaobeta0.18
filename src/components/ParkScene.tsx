@@ -1896,7 +1896,7 @@ export const ParkScene: React.FC<ParkSceneProps> = ({
 
       {/* Contextual Hotspot Menu — shown ONLY when player directly clicks an interactive park element */}
       {activeSpot && (
-        <div className="pointer-events-none fixed bottom-[158px] sm:bottom-[104px] lg:bottom-[92px] inset-x-0 z-10 flex justify-center px-3">
+        <div className="pointer-events-none fixed bottom-[114px] sm:bottom-[116px] lg:bottom-[76px] inset-x-0 z-10 flex justify-center px-3">
           <div className="pointer-events-auto max-w-[calc(100vw-20px)] bg-[#FAF7F2]/96 backdrop-blur-md border border-[#DFD5C5] rounded-2xl px-3.5 py-2.5 shadow-xl flex flex-wrap items-center justify-center gap-2">
             <span className="text-xs font-bold text-[#2B2520]">
               {activeSpot.emoji} {activeSpot.label}

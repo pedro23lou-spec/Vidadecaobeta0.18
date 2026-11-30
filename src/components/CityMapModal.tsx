@@ -1,11 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Briefcase,
-  Crosshair,
   DoorOpen,
   Home,
   Lock,
-  MapPin,
   Minus,
   Plus,
   ShoppingBag,
@@ -913,7 +911,6 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
 
   const [walkingTarget, setWalkingTarget] = useState<WalkAction | null>(null);
   const [cityZoom, setCityZoom] = useState(1);
-  const [followCamera, setFollowCamera] = useState(true);
   const [streetWalker, setStreetWalker] = useState<StreetWalkerState | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -1067,7 +1064,6 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
     camRef.current.x = startPos.x;
     camRef.current.y = startPos.y;
     camRef.current.follow = true;
-    setFollowCamera(true);
     waypointsRef.current = [];
     pendingActionRef.current = null;
     isWalkingRef.current = false;
@@ -1172,7 +1168,6 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
     pendingActionRef.current = { ...action, doorX: targetPt.x, doorY: targetPt.y };
     isWalkingRef.current = true;
     camRef.current.follow = true;
-    setFollowCamera(true);
     setWalkingTarget(pendingActionRef.current);
   }, []);
 
@@ -1415,6 +1410,17 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
             cam.y = Math.max(halfVisH, Math.min(CITY_WORLD_HEIGHT - halfVisH, cam.y));
           }
 
+          const visLeft = cam.x - halfVisW;
+          const visTop = cam.y - halfVisH;
+          const visWidth = halfVisW * 2;
+          const visHeight = halfVisH * 2;
+          const extLeft = Math.min(-420, visLeft - 80);
+          const extTop = Math.min(-420, visTop - 80);
+          const extRight = Math.max(CITY_WORLD_WIDTH + 420, visLeft + visWidth + 80);
+          const extBottom = Math.max(CITY_WORLD_HEIGHT + 420, visTop + visHeight + 80);
+          const extW = extRight - extLeft;
+          const extH = extBottom - extTop;
+
           const lighting = getSceneLightingProfile(
             propsRef.current.timeOfDay,
             propsRef.current.weather,
@@ -1423,7 +1429,7 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
 
           ctx.save();
           ctx.scale(dpr, dpr);
-          ctx.fillStyle = lighting.backdropColor;
+          ctx.fillStyle = '#68B252';
           ctx.fillRect(0, 0, vw, vh);
 
           ctx.save();
@@ -1431,13 +1437,34 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
           ctx.scale(effZoom, effZoom);
           ctx.translate(-cam.x, -cam.y);
 
-          // A. Neighborhood Grass Ground
+          // A. Extended Neighborhood Grass Ground (edge-to-edge full screen, zero empty gutters)
           const groundGrad = ctx.createLinearGradient(0, 0, 0, CITY_WORLD_HEIGHT);
           groundGrad.addColorStop(0, '#80C86B');
           groundGrad.addColorStop(0.5, '#76BE60');
           groundGrad.addColorStop(1, '#68B252');
           ctx.fillStyle = groundGrad;
-          ctx.fillRect(0, 0, CITY_WORLD_WIDTH, CITY_WORLD_HEIGHT);
+          ctx.fillRect(extLeft, extTop, extW, extH);
+
+          // Subtle outer grass meadow patches & east park lawn continuation
+          ctx.fillStyle = '#75BD5F';
+          drawRoundedRectPath(ctx, 1108, 130, Math.max(380, extRight - 1108 + 40), 636, 28);
+          ctx.fill();
+          for (const patch of [
+            { x: -190, y: 120, rx: 140, ry: 72 },
+            { x: -160, y: 440, rx: 120, ry: 90 },
+            { x: -170, y: 770, rx: 135, ry: 78 },
+            { x: 260, y: -120, rx: 170, ry: 68 },
+            { x: 860, y: -130, rx: 190, ry: 72 },
+            { x: 280, y: 1020, rx: 180, ry: 74 },
+            { x: 880, y: 1030, rx: 185, ry: 76 },
+            { x: 1580, y: 310, rx: 140, ry: 110 },
+            { x: 1580, y: 650, rx: 150, ry: 105 },
+          ]) {
+            ctx.fillStyle = 'rgba(137, 206, 115, 0.55)';
+            ctx.beginPath();
+            ctx.ellipse(patch.x, patch.y, patch.rx, patch.ry, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
 
           // Subtle neighborhood block turf & central plaza paving
           ctx.fillStyle = '#89CE73';
@@ -1465,6 +1492,40 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
             ctx.fill();
             ctx.strokeStyle = '#0284C7';
             ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+
+          // B0. Visual outer street sidewalk continuations (sidewalk-only walking stays inside central graph)
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          const outerSidewalkStubs: Array<[number, number, number, number]> = [
+            // Rua das Flores West extension sidewalks
+            [extLeft, 214, 46, 214],
+            [extLeft, 310, 46, 310],
+            // Rua do Comércio West extension sidewalks
+            [extLeft, 574, 46, 574],
+            [extLeft, 670, 46, 670],
+            // Av. Central North extension sidewalks
+            [514, extTop, 514, 56],
+            [610, extTop, 610, 56],
+            // Av. Central South extension sidewalks
+            [514, 842, 514, extBottom],
+            [610, 842, 610, extBottom],
+          ];
+          ctx.strokeStyle = '#C5BAA4';
+          ctx.lineWidth = 34;
+          for (const [x1, y1, x2, y2] of outerSidewalkStubs) {
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+          }
+          ctx.strokeStyle = '#ECE4D3';
+          ctx.lineWidth = 28;
+          for (const [x1, y1, x2, y2] of outerSidewalkStubs) {
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
             ctx.stroke();
           }
 
@@ -1519,11 +1580,29 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
             }
           }
 
-          // C. Asphalt Streets (CITY_ROAD_BANDS)
+          // C. Asphalt Streets (CITY_ROAD_BANDS + outer street stubs extending off-screen)
+          const extendedRoadStubs = [
+            // Rua das Flores West stub
+            { x: extLeft, y: 230, w: 72 - extLeft, h: 64 },
+            // Rua do Comércio West stub
+            { x: extLeft, y: 590, w: 72 - extLeft, h: 64 },
+            // Av. Central North stub
+            { x: 528, y: extTop, w: 68, h: 52 - extTop },
+            // Av. Central South stub
+            { x: 528, y: 850, w: 68, h: extBottom - 850 },
+          ];
+          for (const stub of extendedRoadStubs) {
+            ctx.fillStyle = '#2E3440';
+            ctx.fillRect(stub.x - 2, stub.y - 2, stub.w + 4, stub.h + 4);
+          }
           for (const road of CITY_ROAD_BANDS) {
             ctx.fillStyle = '#2E3440';
             drawRoundedRectPath(ctx, road.x - 2, road.y - 2, road.w + 4, road.h + 4, 8);
             ctx.fill();
+          }
+          for (const stub of extendedRoadStubs) {
+            ctx.fillStyle = '#434B59';
+            ctx.fillRect(stub.x, stub.y, stub.w, stub.h);
           }
           for (const road of CITY_ROAD_BANDS) {
             ctx.fillStyle = '#434B59';
@@ -1531,23 +1610,23 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
             ctx.fill();
           }
 
-          // Dashed yellow lane dividers
+          // Dashed yellow lane dividers (extended smoothly into stubs)
           ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
           ctx.lineWidth = 2.6;
           ctx.setLineDash([14, 12]);
           ctx.beginPath();
-          // Rua das Flores centerline
-          ctx.moveTo(92, 262);
+          // Rua das Flores centerline + west stub
+          ctx.moveTo(extLeft, 262);
           ctx.lineTo(1044, 262);
-          // Rua do Comércio centerline
-          ctx.moveTo(92, 622);
+          // Rua do Comércio centerline + west stub
+          ctx.moveTo(extLeft, 622);
           ctx.lineTo(1044, 622);
           // Rua Oeste centerline
           ctx.moveTo(92, 262);
           ctx.lineTo(92, 622);
-          // Av. Central centerline
-          ctx.moveTo(562, 56);
-          ctx.lineTo(562, 846);
+          // Av. Central centerline + north/south stubs
+          ctx.moveTo(562, extTop);
+          ctx.lineTo(562, extBottom);
           // Alameda do Parque centerline
           ctx.moveTo(1044, 262);
           ctx.lineTo(1044, 622);
@@ -1640,9 +1719,27 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
             });
           }
 
-          // G. Trees & Streetlamps
+          // G. Trees (neighborhood + decorative outer meadow perimeter) & Streetlamps
           for (const t of CITY_TREES) {
             drawTree(ctx, t.x, t.y, t.scale, t.variant ?? 0, timeSec);
+          }
+          for (const ot of [
+            { x: -75, y: 110, scale: 1.02, variant: 0 },
+            { x: -115, y: 390, scale: 0.96, variant: 1 },
+            { x: -85, y: 760, scale: 1.05, variant: 2 },
+            { x: 180, y: -80, scale: 1.04, variant: 1 },
+            { x: 430, y: -95, scale: 0.94, variant: 0 },
+            { x: 740, y: -85, scale: 1.02, variant: 2 },
+            { x: 1080, y: -75, scale: 1.06, variant: 1 },
+            { x: 220, y: 970, scale: 1.04, variant: 2 },
+            { x: 450, y: 985, scale: 0.95, variant: 1 },
+            { x: 760, y: 975, scale: 1.06, variant: 0 },
+            { x: 1120, y: 965, scale: 1.02, variant: 2 },
+            { x: 1515, y: 190, scale: 1.08, variant: 0 },
+            { x: 1545, y: 440, scale: 1.12, variant: 1 },
+            { x: 1525, y: 700, scale: 1.05, variant: 2 },
+          ]) {
+            drawTree(ctx, ot.x, ot.y, ot.scale, ot.variant, timeSec);
           }
           for (const lamp of CITY_LAMPS) {
             ctx.fillStyle = '#334155';
@@ -1788,23 +1885,23 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
             ctx.fillText(propsRef.current.petName, petPosRef.current.x, petPosRef.current.y + 24.5);
           }
 
-          // K. Time-of-Day & Weather Atmosphere Overlay (morning / 11h-15h sun / dusk / night / clouds / rain)
+          // K. Time-of-Day & Weather Atmosphere Overlay across entire extended viewport
           if (lighting.sunWashColor) {
             ctx.fillStyle = lighting.sunWashColor;
-            ctx.fillRect(0, 0, CITY_WORLD_WIDTH, CITY_WORLD_HEIGHT);
+            ctx.fillRect(extLeft, extTop, extW, extH);
           }
           if (lighting.showDaytimeSunbeams && lighting.sunShaftAlpha > 0) {
             ctx.save();
-            const beamGrad = ctx.createLinearGradient(0, 0, 560, 740);
+            const beamGrad = ctx.createLinearGradient(0, extTop, 560, extBottom);
             beamGrad.addColorStop(0, `rgba(255, 250, 210, ${lighting.sunShaftAlpha.toFixed(2)})`);
             beamGrad.addColorStop(1, 'rgba(255, 250, 210, 0)');
             ctx.fillStyle = beamGrad;
-            for (const bx of [80, 440, 820, 1140]) {
+            for (const bx of [-340, 80, 440, 820, 1140, 1500]) {
               ctx.beginPath();
-              ctx.moveTo(bx, 0);
-              ctx.lineTo(bx + 150, 0);
-              ctx.lineTo(bx + 360, CITY_WORLD_HEIGHT);
-              ctx.lineTo(bx + 180, CITY_WORLD_HEIGHT);
+              ctx.moveTo(bx, extTop);
+              ctx.lineTo(bx + 150, extTop);
+              ctx.lineTo(bx + 360, extBottom);
+              ctx.lineTo(bx + 180, extBottom);
               ctx.closePath();
               ctx.fill();
             }
@@ -1812,10 +1909,11 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
           }
           if (propsRef.current.weather === 'cloudy') {
             ctx.fillStyle = 'rgba(110, 128, 152, 0.14)';
-            ctx.fillRect(0, 0, CITY_WORLD_WIDTH, CITY_WORLD_HEIGHT);
-            for (let c = 0; c < 4; c++) {
-              const cx = ((timeSec * 18 + c * 390) % (CITY_WORLD_WIDTH + 320)) - 160;
-              const cy = 120 + (c % 3) * 240;
+            ctx.fillRect(extLeft, extTop, extW, extH);
+            const cloudSpan = Math.max(extW, CITY_WORLD_WIDTH) + 320;
+            for (let c = 0; c < 5; c++) {
+              const cx = extLeft + ((timeSec * 18 + c * 390) % cloudSpan) - 160;
+              const cy = 90 + (c % 3) * 260;
               ctx.fillStyle = 'rgba(22, 34, 48, 0.08)';
               ctx.beginPath();
               ctx.ellipse(cx, cy, 130, 52, 0, 0, Math.PI * 2);
@@ -1824,7 +1922,7 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
           }
           if (lighting.ambientOverlayColor) {
             ctx.fillStyle = lighting.ambientOverlayColor;
-            ctx.fillRect(0, 0, CITY_WORLD_WIDTH, CITY_WORLD_HEIGHT);
+            ctx.fillRect(extLeft, extTop, extW, extH);
           }
 
           // Lit streetlamp cones at dusk & night
@@ -1865,15 +1963,16 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
             }
           }
 
-          // Rain streaks
+          // Rain streaks across extended viewport
           if (propsRef.current.weather === 'rainy') {
             ctx.strokeStyle = 'rgba(203, 230, 255, 0.52)';
             ctx.lineWidth = 1.4;
             ctx.beginPath();
+            const spanW = Math.max(CITY_WORLD_WIDTH, extW);
+            const spanH = Math.max(CITY_WORLD_HEIGHT, extH);
             for (const drop of RAIN_DROPS) {
-              const dy = (drop.y + timeSec * drop.speed) % CITY_WORLD_HEIGHT;
-              const dx =
-                (drop.x + timeSec * -95 + CITY_WORLD_WIDTH * 10) % CITY_WORLD_WIDTH;
+              const dy = extTop + (((drop.y + timeSec * drop.speed) % spanH + spanH) % spanH);
+              const dx = extLeft + (((drop.x + timeSec * -95) % spanW + spanW) % spanW);
               ctx.moveTo(dx, dy);
               ctx.lineTo(dx - 5, dy + drop.len);
             }
@@ -1954,7 +2053,6 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
       if (Math.hypot(dx, dy) > 5) {
         camRef.current.dragMoved = true;
         camRef.current.follow = false;
-        setFollowCamera(false);
       }
       if (camRef.current.dragMoved && canvas) {
         const rect = canvas.getBoundingClientRect();
@@ -2065,24 +2163,11 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
     setCityZoom(next);
   };
 
-  const findLandmark = (id: CityLandmark['id']) =>
-    CITY_LANDMARKS.find((l) => l.id === id)!;
-
   const cafeteriaEventOpen = isCafeteriaEventOpen(Date.now());
-  const weatherLabel =
-    weather === 'rainy'
-      ? '🌧️ Chuva'
-      : weather === 'cloudy'
-        ? '☁️ Nublado'
-        : timeOfDay === 'night'
-          ? '✨ Noite'
-          : timeOfDay === 'dusk'
-            ? '🌅 Entardecer'
-            : '☀️ Sol';
 
   return (
     <div
-      className="relative w-full h-full overflow-hidden bg-[#1E1A16] select-none"
+      className="fixed inset-0 w-full h-[100dvh] overflow-hidden bg-[#68B252] select-none"
       role="main"
       aria-label="Cidade e Vizinhança"
     >
@@ -2101,160 +2186,37 @@ export const CityMapModal: React.FC<CityMapModalProps> = ({
         className="w-full h-full block touch-none cursor-grab active:cursor-grabbing"
       />
 
-      {/* Top City HUD Bar */}
-      <div className="pointer-events-none fixed top-0 inset-x-0 z-20 px-2.5 sm:px-4 pt-[calc(0.55rem+env(safe-area-inset-top))] flex items-center justify-between gap-2">
-        <div className="pointer-events-auto flex items-center gap-1.5 min-w-0 flex-wrap">
-          <div className="inline-flex items-center gap-1.5 bg-[#FAF7F2]/95 backdrop-blur-md border border-[#DFD5C5] rounded-2xl px-3 py-1.5 shadow-md whitespace-nowrap">
-            <MapPin className="w-4 h-4 text-emerald-700 shrink-0" />
-            <span className="font-display font-bold text-xs sm:text-sm text-[#2B2520]">
-              Cidade &amp; Vizinhança
-            </span>
-          </div>
+      {/* Minimal City Overlay: ONLY Voltar para Casa (top-left) and Zoom + / - (top-right) */}
+      <div className="pointer-events-none fixed top-0 inset-x-0 z-20 px-3 sm:px-4 pt-[calc(0.6rem+env(safe-area-inset-top))] flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={guard(() => handleHouseClick(PLAYER_HOME))}
+          className="pointer-events-auto inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-2xl bg-[#2B2520]/95 text-[#FAF7F2] border border-white/15 text-xs font-bold shadow-lg hover:bg-[#3D352E] active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+        >
+          <Home className="w-4 h-4 shrink-0" />
+          <span>Voltar para Casa</span>
+        </button>
 
-          <div className="inline-flex items-center gap-1 bg-[#FAF7F2]/95 backdrop-blur-md border border-[#DFD5C5] rounded-2xl px-2.5 py-1.5 shadow-md text-[11px] sm:text-xs font-semibold text-[#2B2520] whitespace-nowrap">
-            <span>{weatherLabel}</span>
-          </div>
-
-          <div className="hidden md:inline-flex items-center bg-[#FAF7F2]/95 backdrop-blur-md border border-[#DFD5C5] rounded-2xl px-2.5 py-1.5 shadow-md text-[11px] font-bold text-amber-900 whitespace-nowrap">
-            🪙 {coins}
-          </div>
-
-          {walkingTarget && !isWorking && (
-            <div className="inline-flex items-center gap-1.5 bg-emerald-50/95 backdrop-blur-md border border-emerald-300 rounded-2xl px-2.5 py-1.5 shadow-md text-[11px] font-bold text-emerald-900 whitespace-nowrap">
-              <span>🚶 Caminhando pela calçada → {walkingTarget.label}</span>
-            </div>
-          )}
-
-          {isWorking && (
-            <div className="inline-flex items-center gap-1.5 bg-amber-50/95 backdrop-blur-md border border-amber-300 rounded-2xl px-2.5 py-1.5 shadow-md text-[11px] font-bold text-amber-950 whitespace-nowrap">
-              <Briefcase className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-              <span>{activeWorkLabel || 'Turno ativo'} · Consultas liberadas</span>
-            </div>
-          )}
-        </div>
-
-        <div className="pointer-events-auto shrink-0 flex items-center gap-1.5">
+        <div className="pointer-events-auto inline-flex items-center gap-0.5 bg-[#FAF7F2]/95 backdrop-blur-md border border-[#DFD5C5] rounded-2xl p-1 shadow-lg">
           <button
             type="button"
-            onClick={guard(() => setContactsOpen(true))}
-            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-2xl bg-[#FAF7F2]/95 border border-[#DFD5C5] text-[#2B2520] text-xs font-bold shadow-md hover:bg-[#EFE8DC] cursor-pointer whitespace-nowrap"
+            onClick={handleZoomOut}
+            disabled={cityZoom <= MIN_CITY_ZOOM + 0.01}
+            aria-label="Diminuir zoom"
+            title="Diminuir zoom (-)"
+            className="w-9 h-9 rounded-xl flex items-center justify-center text-[#5A4E43] hover:bg-[#EDE4D5] disabled:opacity-40 cursor-pointer transition-colors"
           >
-            <Users className="w-3.5 h-3.5 text-pink-600" />
-            <span className="hidden sm:inline">Vizinhos</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={guard(() => handleHouseClick(PLAYER_HOME))}
-            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-2xl bg-[#2B2520] text-[#FAF7F2] text-xs font-bold shadow-md hover:bg-[#3D352E] cursor-pointer whitespace-nowrap"
-          >
-            <Home className="w-3.5 h-3.5" />
-            <span>Ir p/ Casa</span>
-          </button>
-
-          <div className="inline-flex items-center gap-0.5 bg-[#FAF7F2]/95 backdrop-blur-md border border-[#DFD5C5] rounded-2xl p-1 shadow-md">
-            <button
-              type="button"
-              onClick={() => {
-                camRef.current.follow = true;
-                camRef.current.x = petPosRef.current.x;
-                camRef.current.y = petPosRef.current.y;
-                setFollowCamera(true);
-              }}
-              aria-label="Centralizar no pet"
-              title="Centralizar câmera no pet"
-              className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
-                followCamera
-                  ? 'bg-emerald-600 text-white'
-                  : 'text-[#5A4E43] hover:bg-[#EDE4D5]'
-              }`}
-            >
-              <Crosshair className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={handleZoomOut}
-              disabled={cityZoom <= MIN_CITY_ZOOM + 0.01}
-              aria-label="Diminuir zoom"
-              className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center text-[#5A4E43] hover:bg-[#EDE4D5] disabled:opacity-40 cursor-pointer"
-            >
-              <Minus className="w-3.5 h-3.5" strokeWidth={2.5} />
-            </button>
-            <button
-              type="button"
-              onClick={handleZoomIn}
-              disabled={cityZoom >= MAX_CITY_ZOOM - 0.01}
-              aria-label="Aumentar zoom"
-              className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center text-[#5A4E43] hover:bg-[#EDE4D5] disabled:opacity-40 cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" strokeWidth={2.5} />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Compact Quick-Access Destinations Bar below Top HUD */}
-      <div className="pointer-events-none fixed top-[52px] sm:top-[58px] inset-x-0 z-10 flex justify-center px-2.5">
-        <div className="pointer-events-auto max-w-[96vw] bg-[#FAF7F2]/92 backdrop-blur-md border border-[#DFD5C5] rounded-2xl px-2 py-1.5 shadow-lg flex items-center gap-1.5 overflow-x-auto">
-          <button
-            type="button"
-            onClick={guard(() => handleHouseClick(PLAYER_HOME))}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold whitespace-nowrap hover:bg-amber-200 cursor-pointer"
-          >
-            🏠 Sua Casa
+            <Minus className="w-4 h-4" strokeWidth={2.5} />
           </button>
           <button
             type="button"
-            onClick={guard(() => handleLandmarkClick(findLandmark('parque')))}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-bold whitespace-nowrap hover:bg-emerald-800 cursor-pointer shadow-xs"
+            onClick={handleZoomIn}
+            disabled={cityZoom >= MAX_CITY_ZOOM - 0.01}
+            aria-label="Aumentar zoom"
+            title="Aumentar zoom (+)"
+            className="w-9 h-9 rounded-xl flex items-center justify-center text-[#5A4E43] hover:bg-[#EDE4D5] disabled:opacity-40 cursor-pointer transition-colors"
           >
-            🌳 Parque Municipal
-          </button>
-          <button
-            type="button"
-            onClick={guard(() => handleLandmarkClick(findLandmark('mercado')))}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#EFE8DC] text-[#2B2520] text-xs font-semibold whitespace-nowrap hover:bg-[#E5DDD0] cursor-pointer"
-          >
-            🛒 Mercadinho
-          </button>
-          <button
-            type="button"
-            onClick={guard(() => handleLandmarkClick(findLandmark('cafeteria')))}
-            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer ${
-              cafeteriaEventOpen
-                ? 'bg-amber-700 text-white hover:bg-amber-800 shadow-xs'
-                : 'bg-[#EFE8DC] text-[#2B2520] hover:bg-[#E5DDD0]'
-            }`}
-          >
-            ☕ Cafeteria{cafeteriaEventOpen ? ' · 18h' : ''}
-          </button>
-          <button
-            type="button"
-            onClick={guard(() => handleLandmarkClick(findLandmark('loja_moveis')))}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#EFE8DC] text-[#2B2520] text-xs font-semibold whitespace-nowrap hover:bg-[#E5DDD0] cursor-pointer"
-          >
-            🛋️ Móveis &amp; Kits
-          </button>
-          <button
-            type="button"
-            onClick={guard(() => handleLandmarkClick(findLandmark('loja_instrumentos')))}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#EFE8DC] text-[#2B2520] text-xs font-semibold whitespace-nowrap hover:bg-[#E5DDD0] cursor-pointer"
-          >
-            🎸 Instrumentos
-          </button>
-          <button
-            type="button"
-            onClick={guard(() => handleLandmarkClick(findLandmark('prefeitura')))}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#EFE8DC] text-[#2B2520] text-xs font-semibold whitespace-nowrap hover:bg-[#E5DDD0] cursor-pointer"
-          >
-            🏛️ Prefeitura
-          </button>
-          <button
-            type="button"
-            onClick={guard(() => handleLandmarkClick(findLandmark('laboratorio')))}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#EFE8DC] text-[#2B2520] text-xs font-semibold whitespace-nowrap hover:bg-[#E5DDD0] cursor-pointer"
-          >
-            🔬 Lab &amp; Tech
+            <Plus className="w-4 h-4" strokeWidth={2.5} />
           </button>
         </div>
       </div>

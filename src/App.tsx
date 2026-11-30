@@ -19116,8 +19116,8 @@ export default function App() {
               dockedTop
                 ? 'top-16 sm:top-20 z-[55]'
                 : hasBottomBanner
-                  ? 'bottom-[318px] sm:bottom-[292px] z-[19]'
-                  : 'bottom-[252px] sm:bottom-[234px] z-[19]'
+                  ? 'bottom-[224px] sm:bottom-[216px] lg:bottom-[178px] z-[19]'
+                  : 'bottom-[132px] sm:bottom-[134px] lg:bottom-[92px] z-[19]'
             }`}
           >
             <div
@@ -19293,8 +19293,9 @@ export default function App() {
         );
       })()}
 
-      <InventoryBar
-        coins={coins}
+      {activeScene !== 'city' && (
+        <InventoryBar
+          coins={coins}
         petName={hudStats.name}
         petAppearance={petRef.current.appearance}
         petState={hudStats.state}
@@ -19505,7 +19506,8 @@ export default function App() {
         cameraFollowsPet={cameraFollowsPet}
         onCenterOnPet={handleCenterOnPet}
         hudBubble={screenApproach || chatOpen ? null : hudBubble}
-      />
+        />
+      )}
 
       <PetProfileModal
         isOpen={profileOpen}
